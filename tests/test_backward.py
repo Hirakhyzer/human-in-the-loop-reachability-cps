@@ -86,3 +86,8 @@ def test_exact_width_uncertainty_has_single_point_predecessor():
     )
     assert result.predecessor_sets[1] == StateInterval(0.0, 0.0)
     assert result.recoverable_in(StateInterval(0.0, 0.0), 1)
+
+
+def test_robust_action_rejects_boolean_numeric_shifts():
+    with pytest.raises(ValueError, match="finite"):
+        RobustControlAction("invalid", True, 0.0)

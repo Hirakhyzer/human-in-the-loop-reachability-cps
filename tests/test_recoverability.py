@@ -169,3 +169,8 @@ def test_mismatched_unsafe_set_rejected_even_with_consistent_timing():
             (RecoveryAction("hold", 0.0, 0.0),),
             config=config,
         )
+
+
+def test_recovery_action_rejects_boolean_numeric_shifts():
+    with pytest.raises(ValueError, match="finite"):
+        RecoveryAction("invalid", 0.0, True)

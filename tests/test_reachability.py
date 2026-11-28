@@ -38,3 +38,27 @@ def test_interval_shift_rejects_reversed_effect_bounds():
     # silently produce a numerically valid but semantically invalid interval.
     with pytest.raises(ValueError, match="delta_lower"):
         StateInterval(0.0, 10.0).shifted(5.0, -5.0)
+
+
+@pytest.mark.parametrize("value", [True, float("nan"), float("inf"), "1.0"])
+def test_state_intervals_reject_nonreal_and_nonfinite_bounds(value):
+    with pytest.raises(ValueError, match="finite"):
+        StateInterval(value, 1.0)
+
+
+@pytest.mark.parametrize("value", [True, float("nan"), float("inf")])
+def test_dynamics_reject_invalid_drifts(value):
+    with pytest.raises(ValueError, match="finite"):
+        LinearIntervalDynamics(value, 0.0)
+
+
+def test_operator_effective_latency_must_remain_finite():
+    from hitl_reachability_cps import HumanResponseModel
+
+    with pytest.raises(ValueError, match="finite"):
+        HumanResponseModel(nominal_latency_s=1e308, workload=1.0, fatigue=1.0)
+
+
+def test_horizon_duration_product_must_remain_finite():
+    with pytest.raises(ValueError, match="finite"):
+        ReachabilityConfig(step_duration_s=1e308, horizon_steps=20)

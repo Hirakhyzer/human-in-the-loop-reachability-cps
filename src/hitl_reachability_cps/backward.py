@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import isfinite
-
-from .model import StateInterval
+from .model import StateInterval, _require_finite
 
 
 @dataclass(frozen=True)
@@ -15,8 +13,7 @@ class RobustControlAction:
     shift_upper: float
 
     def __post_init__(self) -> None:
-        if not all(isfinite(value) for value in (self.shift_lower, self.shift_upper)):
-            raise ValueError("control shifts must be finite")
+        _require_finite(self.shift_lower, self.shift_upper)
         if self.shift_lower > self.shift_upper:
             raise ValueError("shift_lower must not exceed shift_upper")
 

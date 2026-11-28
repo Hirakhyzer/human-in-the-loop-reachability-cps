@@ -2,11 +2,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import isfinite
+from numbers import Real
 
 
 def _require_finite(*values: float) -> None:
-    if not all(isfinite(value) for value in values):
-        raise ValueError("model values must be finite")
+    for value in values:
+        if isinstance(value, bool) or not isinstance(value, Real):
+            raise ValueError("model values must be finite real numbers")
+        try:
+            if not isfinite(value):
+                raise ValueError("model values must be finite real numbers")
+        except (TypeError, OverflowError) as exc:
+            raise ValueError("model values must be finite real numbers") from exc
 
 
 @dataclass(frozen=True)
@@ -60,6 +67,7 @@ class HumanResponseModel:
             raise ValueError("workload must be within [0, 1]")
         if not 0.0 <= self.fatigue <= 1.0:
             raise ValueError("fatigue must be within [0, 1]")
+        _require_finite(self.effective_latency_s)
 
     @property
     def effective_latency_s(self) -> float:
@@ -79,3 +87,4 @@ class ReachabilityConfig:
             raise ValueError("horizon_steps must be an integer")
         if self.horizon_steps < 1:
             raise ValueError("horizon_steps must be positive")
+        _require_finite(self.horizon_steps * self.step_duration_s)

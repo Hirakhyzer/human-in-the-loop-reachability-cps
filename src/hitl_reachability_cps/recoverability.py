@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import ceil, inf, isclose, isfinite
+from math import ceil, inf, isclose
 
-from .model import HumanResponseModel, ReachabilityConfig, StateInterval
+from .model import HumanResponseModel, ReachabilityConfig, StateInterval, _require_finite
 from .reachability import ReachableStep
 
 
@@ -14,8 +14,7 @@ class RecoveryAction:
     shift_upper: float
 
     def __post_init__(self) -> None:
-        if not all(isfinite(value) for value in (self.shift_lower, self.shift_upper)):
-            raise ValueError("recovery-action shifts must be finite")
+        _require_finite(self.shift_lower, self.shift_upper)
         if self.shift_lower > self.shift_upper:
             raise ValueError("shift_lower must not exceed shift_upper")
 
