@@ -32,8 +32,8 @@ Latest safe intervention window
 - **Unsafe set** — region representing unacceptable physical states.
 - **Human arrival time** — operator latency adjusted by workload and fatigue, rounded up to the configured discrete-time step for conservative analysis.
 - **Recoverability** — whether the entire reachable interval at human arrival can be moved outside the unsafe set by a candidate recovery action.
-- **Latest safe request time** — latest intervention-request point that still leaves enough time for the operator to respond before unsafe entry. If even a request at time zero cannot beat the first predicted unsafe step, no latest-safe request exists and the result reports `None` rather than incorrectly returning time zero.
-- **Intervention slack** — time remaining between effective operator response and first predicted unsafe entry. Negative slack means the modeled operator response is already slower than the predicted safety deadline.
+- **Latest safe request time** — latest discrete intervention-request step for which the conservatively rounded operator arrival is **strictly before** first unsafe entry. If the earliest arrival would coincide with the first unsafe step, no safe request window exists and the result reports `None`.
+- **Intervention slack** — discrete time remaining for a request after subtracting the rounded-up operator response and one step to require arrival strictly before unsafe entry. Negative slack means no feasible request step remains.
 
 ### Analysis-horizon semantics
 

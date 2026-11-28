@@ -51,7 +51,7 @@ def _find_recovery(
 
 
 def _validate_trace(
-    trace: tuple[ReachableStep, ...], config: ReachabilityConfig
+    trace: tuple[ReachableStep, ...], config: ReachabilityConfig, unsafe_set: StateInterval
 ) -> None:
     if not trace:
         raise ValueError("trace must not be empty")
@@ -62,6 +62,8 @@ def _validate_trace(
         expected_time = expected_step * config.step_duration_s
         if not isclose(item.time_s, expected_time, rel_tol=1e-12, abs_tol=1e-12):
             raise ValueError("trace timing does not match the supplied reachability config")
+        if item.unsafe != item.interval.intersects(unsafe_set):
+            raise ValueError("trace unsafe flags do not match the supplied unsafe set")
 
 
 def analyze_human_recoverability(
@@ -84,7 +86,7 @@ def analyze_human_recoverability(
     clamping the arrival to the final reachable set. In that case recoverability
     is *not certified* by the available horizon.
     """
-    _validate_trace(trace, config)
+    _validate_trace(trace, config, unsafe_set)
 
     unsafe_steps = [item.step for item in trace if item.unsafe]
     first_unsafe = min(unsafe_steps) if unsafe_steps else None
@@ -95,7 +97,8 @@ def analyze_human_recoverability(
     latest_safe_request_step: int | None = None
     latest_safe_request_time_s: float | None = inf
     if first_unsafe is not None:
-        candidate_request_step = first_unsafe - latency_steps
+        # Human intervention must finish at a step strictly BEFORE unsafe entry.
+        candidate_request_step = first_unsafe - latency_steps - 1
         if candidate_request_step >= 0:
             latest_safe_request_step = candidate_request_step
             latest_safe_request_time_s = (
@@ -109,7 +112,7 @@ def analyze_human_recoverability(
     intervention_slack = (
         inf
         if first_unsafe is None
-        else first_unsafe * config.step_duration_s - human.effective_latency_s
+        else (first_unsafe - latency_steps - 1) * config.step_duration_s
     )
 
     if latency_steps > trace[-1].step:
@@ -127,14 +130,15 @@ def analyze_human_recoverability(
         )
 
     arrival = trace[latency_steps]
+    entered_unsafe_before_arrival = first_unsafe is not None and first_unsafe <= latency_steps
     recovery = (
         None
-        if arrival.unsafe
+        if entered_unsafe_before_arrival
         else _find_recovery(arrival.interval, unsafe_set, recovery_actions)
     )
     recoverable = recovery is not None
 
-    if arrival.unsafe:
+    if entered_unsafe_before_arrival:
         status = "human-arrives-after-unsafe-entry"
     elif recoverable:
         status = "recoverable"

@@ -35,8 +35,8 @@ def test_fast_human_can_recover_before_unsafe_entry():
     assert result.recoverable
     assert result.recovery_action == "reduce-load"
     assert result.first_unsafe_step == 4
-    assert result.latest_safe_request_step == 2
-    assert result.latest_safe_request_time_s == pytest.approx(2.0)
+    assert result.latest_safe_request_step == 1
+    assert result.latest_safe_request_time_s == pytest.approx(1.0)
     assert result.status == "recoverable"
 
 
@@ -117,3 +117,55 @@ def test_trace_timing_must_match_reachability_config():
 def test_recovery_action_rejects_nonfinite_bounds():
     with pytest.raises(ValueError, match="finite"):
         RecoveryAction("bad", float("nan"), 0.0)
+
+
+def test_equal_deadline_arrival_has_no_feasible_request_step():
+    config, trace = _trace()
+    result = analyze_human_recoverability(
+        trace,
+        StateInterval(0.8, 2.0),
+        HumanResponseModel(nominal_latency_s=4.0),
+        (RecoveryAction("reduce-load", -0.4, -0.3),),
+        config=config,
+    )
+    assert result.first_unsafe_step == 4
+    assert result.latest_safe_request_step is None
+    assert result.latest_safe_request_time_s is None
+    assert result.intervention_slack_s == pytest.approx(-1.0)
+    assert not result.recoverable
+    assert result.status == "human-arrives-after-unsafe-entry"
+
+
+def test_initial_unsafe_entry_prevents_later_false_recovery():
+    config = ReachabilityConfig(step_duration_s=1.0, horizon_steps=3)
+    unsafe = StateInterval(0.5, 1.0)
+    trace = propagate_reachable_set(
+        StateInterval(0.0, 0.0),
+        LinearIntervalDynamics(0.6, 0.6),
+        unsafe,
+        config=config,
+    )
+    assert trace[1].unsafe
+    assert not trace[2].unsafe
+    result = analyze_human_recoverability(
+        trace,
+        unsafe,
+        HumanResponseModel(nominal_latency_s=2.0),
+        (RecoveryAction("hold", 0.0, 0.0),),
+        config=config,
+    )
+    assert not result.recoverable
+    assert result.first_unsafe_step == 1
+    assert result.status == "human-arrives-after-unsafe-entry"
+
+
+def test_mismatched_unsafe_set_rejected_even_with_consistent_timing():
+    config, trace = _trace()
+    with pytest.raises(ValueError, match="unsafe flags"):
+        analyze_human_recoverability(
+            trace,
+            StateInterval(-10.0, -9.0),
+            HumanResponseModel(nominal_latency_s=2.0),
+            (RecoveryAction("hold", 0.0, 0.0),),
+            config=config,
+        )
