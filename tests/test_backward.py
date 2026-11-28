@@ -61,3 +61,28 @@ def test_horizon_requires_non_negative_integer():
             StateInterval(0.0, 0.0),
             horizon_steps=True,
         )
+
+
+def test_uncertainty_wider_than_target_yields_empty_predecessor():
+    # All realizations of the uncertain control effect cannot fit in the narrow target.
+    result = compute_backward_recoverable_sets(
+        target=StateInterval(0.0, 0.1),
+        safe_set=StateInterval(-10.0, 10.0),
+        action=RobustControlAction("uncertain", -0.2, 0.2),
+        disturbance=StateInterval(-0.1, 0.1),
+        horizon_steps=3,
+    )
+    assert result.predecessor_sets == (StateInterval(0.0, 0.1), None, None, None)
+    assert not result.recoverable_in(StateInterval(0.0, 0.0), 1)
+
+
+def test_exact_width_uncertainty_has_single_point_predecessor():
+    result = compute_backward_recoverable_sets(
+        target=StateInterval(-1.0, 1.0),
+        safe_set=StateInterval(-2.0, 2.0),
+        action=RobustControlAction("uncertain", -1.0, 1.0),
+        disturbance=StateInterval(0.0, 0.0),
+        horizon_steps=1,
+    )
+    assert result.predecessor_sets[1] == StateInterval(0.0, 0.0)
+    assert result.recoverable_in(StateInterval(0.0, 0.0), 1)

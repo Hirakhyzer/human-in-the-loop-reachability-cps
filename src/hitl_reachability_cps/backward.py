@@ -46,17 +46,19 @@ def _robust_predecessor(
     target: StateInterval,
     action: RobustControlAction,
     disturbance: StateInterval,
-) -> StateInterval:
+) -> StateInterval | None:
     """States whose full one-step successor interval is contained in target.
 
     For x+ = x + u + w with u in the action interval and w in the
     disturbance interval, robust containment requires every possible successor
     to remain inside ``target``.
     """
-    return StateInterval(
-        target.lower - action.shift_lower - disturbance.lower,
-        target.upper - action.shift_upper - disturbance.upper,
-    )
+    lower = target.lower - action.shift_lower - disturbance.lower
+    upper = target.upper - action.shift_upper - disturbance.upper
+    # If uncertainty is wider than the target, no state robustly reaches it.
+    if lower > upper:
+        return None
+    return StateInterval(lower, upper)
 
 
 def compute_backward_recoverable_sets(
@@ -82,7 +84,8 @@ def compute_backward_recoverable_sets(
         if current is None:
             sets.append(None)
             continue
-        current = _intersection(_robust_predecessor(current, action, disturbance), safe_set)
+        predecessor = _robust_predecessor(current, action, disturbance)
+        current = _intersection(predecessor, safe_set) if predecessor is not None else None
         sets.append(current)
 
     return BackwardReachabilityResult(
