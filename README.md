@@ -2,6 +2,8 @@
 
 Reachability-based analysis of **human intervention timing, recoverability, and safety** in cyber-physical systems.
 
+**Current version: v0.1.1.** The correctness update handles empty robust predecessor sets, requires human arrival strictly before the first unsafe entry, validates trace safety flags, and rejects malformed/overflowing numerical inputs. See [CHANGELOG.md](CHANGELOG.md).
+
 This project studies a question that ordinary human-in-the-loop controllers often leave implicit:
 
 > If a human operator responds after a realistic delay, does a safe recovery trajectory still exist?

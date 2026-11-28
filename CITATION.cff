@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+title: "Human-in-the-Loop Reachability CPS"
+message: "If you use this research software, cite the repository and the exact commit used."
+type: software
+authors:
+  - family-names: Khyzer
+    given-names: Hira
+repository-code: "https://github.com/Hirakhyzer/human-in-the-loop-reachability-cps"
+version: 0.1.1
+date-released: 2026-11-28
+keywords:
+  - cyber-physical systems
+  - reachability
+  - human-in-the-loop control
+  - recoverability
+  - safety
